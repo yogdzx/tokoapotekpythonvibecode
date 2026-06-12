@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Laporan Penjualan{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    <h1 class="text-2xl font-bold text-slate-800">Laporan Penjualan</h1>
+    <p class="text-slate-500 text-sm mt-1">
+        {% if current_user.role == 'Kasir' %}
+        Riwayat transaksi penjualan Anda
+        {% else %}
+        Riwayat seluruh transaksi penjualan apotek
+        {% endif %}
+    </p>
+</div>
+
+<!-- ============================================================= -->
+<!-- FILTER TANGGAL                                                -->
+<!-- ============================================================= -->
+<div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 mb-6">
+    <form method="GET" action="{{ url_for('laporan_penjualan') }}" class="flex flex-wrap items-end gap-4" id="form-filter">
+        <div>
+            <label for="tgl_dari" class="form-label">Dari Tanggal</label>
+            <input type="date" id="tgl_dari" name="tgl_dari" class="form-input" value="{{ tgl_dari }}">
+        </div>
+        <div>
+            <label for="tgl_sampai" class="form-label">Sampai Tanggal</label>
+            <input type="date" id="tgl_sampai" name="tgl_sampai" class="form-input" value="{{ tgl_sampai }}">
+        </div>
+        <div class="flex gap-2">
+            <button type="submit" class="btn btn-primary" id="btn-filter">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
+                </svg>
+                Filter
+            </button>
+            <a href="{{ url_for('laporan_penjualan') }}" class="btn btn-outline" id="btn-reset-filter">
+                Reset
+            </a>
+        </div>
+    </form>
+</div>
+
+<!-- ============================================================= -->
+<!-- TABEL RIWAYAT TRANSAKSI                                       -->
+<!-- ============================================================= -->
+<div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+    {% if penjualan_list %}
+    <div class="overflow-x-auto">
+        <table class="data-table" id="tabel-laporan">
+            <thead>
+                <tr>
+                    <th class="w-12">No</th>
+                    <th>No. Faktur</th>
+                    <th>Tanggal & Waktu</th>
+                    {% if current_user.role == 'Admin' %}
+                    <th>Kasir</th>
+                    {% endif %}
+                    <th>Item</th>
+                    <th class="text-right">Total Bayar</th>
+                    <th class="text-center w-24">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in penjualan_list %}
+                <tr>
+                    <td class="text-slate-500 text-center">{{ loop.index }}</td>
+                    <td>
+                        <span class="font-mono font-medium text-sky-700 bg-sky-50 px-2 py-1 rounded-md text-sm">
+                            {{ p.no_faktur }}
+                        </span>
+                    </td>
+                    <td class="text-slate-600">{{ p.tanggal.strftime('%d/%m/%Y %H:%M') }}</td>
+                    {% if current_user.role == 'Admin' %}
+                    <td>
+                        <span class="inline-flex items-center gap-1.5">
+                            <span class="w-6 h-6 rounded-full bg-violet-100 flex items-center justify-center text-violet-700 text-xs font-bold">
+                                {{ p.user.username[0]|upper }}
+                            </span>
+                            <span class="text-sm">{{ p.user.username }}</span>
+                        </span>
+                    </td>
+                    {% endif %}
+                    <td>
+                        <span class="text-sm text-slate-600">{{ p.details|length }} item</span>
+                    </td>
+                    <td class="text-right font-semibold text-slate-800">{{ p.total_bayar|rupiah }}</td>
+                    <td class="text-center">
+                        <a href="{{ url_for('cetak_struk', no_faktur=p.no_faktur) }}" target="_blank"
+                           class="btn btn-outline btn-sm" title="Lihat & Cetak Struk" id="btn-struk-{{ loop.index }}">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                            </svg>
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Summary Footer -->
+    <div class="px-5 py-4 bg-slate-50 border-t border-slate-100">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <p class="text-sm text-slate-500">
+                Menampilkan <span class="font-semibold text-slate-700">{{ penjualan_list|length }}</span> transaksi
+            </p>
+            <div class="flex items-center gap-2">
+                <span class="text-sm font-semibold text-slate-600">Total Keseluruhan:</span>
+                <span class="text-lg font-bold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-lg">
+                    {{ total_keseluruhan|rupiah }}
+                </span>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="empty-state py-12">
+        <svg class="mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" width="64" height="64">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+        </svg>
+        <p class="text-lg font-medium text-slate-500 mb-1">Belum ada data transaksi</p>
+        <p class="text-sm text-slate-400">
+            {% if tgl_dari or tgl_sampai %}
+            Tidak ditemukan transaksi pada rentang tanggal yang dipilih
+            {% else %}
+            Transaksi penjualan akan muncul di sini setelah kasir melakukan transaksi
+            {% endif %}
+        </p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

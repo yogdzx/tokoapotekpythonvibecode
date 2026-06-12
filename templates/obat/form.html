@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if mode == 'edit' else 'Tambah' }} Obat{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    <div class="flex items-center gap-3 mb-2">
+        <a href="{{ url_for('obat_list') }}" class="btn btn-outline btn-sm" id="btn-kembali">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+            </svg>
+            Kembali
+        </a>
+    </div>
+    <h1 class="text-2xl font-bold text-slate-800">
+        {{ 'Edit Data Obat' if mode == 'edit' else 'Tambah Obat Baru' }}
+    </h1>
+    <p class="text-slate-500 text-sm mt-1">
+        {{ 'Perbarui informasi obat yang sudah ada' if mode == 'edit' else 'Masukkan informasi obat baru ke dalam sistem' }}
+    </p>
+</div>
+
+<div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 max-w-2xl">
+    <form method="POST" id="form-obat" 
+          action="{{ url_for('obat_edit', id=obat.id) if mode == 'edit' else url_for('obat_tambah') }}">
+        
+        <!-- Nama Obat -->
+        <div class="mb-5">
+            <label for="nama_obat" class="form-label">Nama Obat</label>
+            <input type="text" id="nama_obat" name="nama_obat" required
+                   class="form-input"
+                   placeholder="Contoh: Paracetamol 500mg"
+                   value="{{ obat.nama_obat if obat else '' }}">
+        </div>
+
+        <!-- Jenis Obat -->
+        <div class="mb-5">
+            <label for="jenis_obat" class="form-label">Jenis Obat</label>
+            <select id="jenis_obat" name="jenis_obat" required class="form-input">
+                <option value="" disabled {% if not obat %}selected{% endif %}>Pilih jenis obat</option>
+                {% set jenis_terpilih = obat.jenis_obat if obat else '' %}
+                <option value="Tablet" {% if jenis_terpilih == 'Tablet' %}selected{% endif %}>Tablet</option>
+                <option value="Sirup" {% if jenis_terpilih == 'Sirup' %}selected{% endif %}>Sirup</option>
+                <option value="Kapsul" {% if jenis_terpilih == 'Kapsul' %}selected{% endif %}>Kapsul</option>
+            </select>
+        </div>
+
+        <!-- Harga Beli & Harga Jual (2 kolom) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-5">
+            <div>
+                <label for="harga_beli" class="form-label">Harga Beli (Rp)</label>
+                <input type="number" id="harga_beli" name="harga_beli" required min="0" step="100"
+                       class="form-input"
+                       placeholder="0"
+                       value="{{ obat.harga_beli|int if obat else '' }}"
+                       onchange="validateHarga()">
+            </div>
+            <div>
+                <label for="harga_jual" class="form-label">Harga Jual (Rp)</label>
+                <input type="number" id="harga_jual" name="harga_jual" required min="0" step="100"
+                       class="form-input"
+                       placeholder="0"
+                       value="{{ obat.harga_jual|int if obat else '' }}"
+                       onchange="validateHarga()">
+                <p id="harga-error" class="text-red-500 text-xs mt-1 hidden">
+                    Harga jual tidak boleh lebih kecil dari harga beli!
+                </p>
+            </div>
+        </div>
+
+        <!-- Stok & Kadaluarsa (2 kolom) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-6">
+            <div>
+                <label for="stok" class="form-label">Stok</label>
+                <input type="number" id="stok" name="stok" required min="0"
+                       class="form-input"
+                       placeholder="0"
+                       value="{{ obat.stok if obat else '' }}">
+                <p id="stok-error" class="text-red-500 text-xs mt-1 hidden">
+                    Stok tidak boleh negatif!
+                </p>
+            </div>
+            <div>
+                <label for="tgl_kadaluarsa" class="form-label">Tanggal Kadaluarsa</label>
+                <input type="date" id="tgl_kadaluarsa" name="tgl_kadaluarsa" required
+                       class="form-input"
+                       value="{{ obat.tgl_kadaluarsa.strftime('%Y-%m-%d') if obat else '' }}">
+            </div>
+        </div>
+
+        <!-- Margin Info -->
+        <div id="margin-info" class="mb-6 hidden">
+            <div class="bg-sky-50 border border-sky-200 rounded-xl px-4 py-3">
+                <div class="flex items-center gap-2">
+                    <svg class="w-4 h-4 text-sky-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span class="text-sm text-sky-800">
+                        Margin keuntungan: <strong id="margin-value">0%</strong>
+                        (<span id="margin-rupiah">Rp 0</span> per item)
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Submit Buttons -->
+        <div class="flex items-center gap-3">
+            <button type="submit" class="btn btn-primary" id="btn-simpan-obat">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                </svg>
+                {{ 'Perbarui Obat' if mode == 'edit' else 'Simpan Obat' }}
+            </button>
+            <a href="{{ url_for('obat_list') }}" class="btn btn-outline">Batal</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    /**
+     * Validasi client-side: harga_jual >= harga_beli
+     */
+    function validateHarga() {
+        const hargaBeli = parseFloat(document.getElementById('harga_beli').value) || 0;
+        const hargaJual = parseFloat(document.getElementById('harga_jual').value) || 0;
+        const errorEl = document.getElementById('harga-error');
+        const marginInfo = document.getElementById('margin-info');
+        const marginValue = document.getElementById('margin-value');
+        const marginRupiah = document.getElementById('margin-rupiah');
+
+        if (hargaJual > 0 && hargaBeli > 0) {
+            if (hargaJual < hargaBeli) {
+                errorEl.classList.remove('hidden');
+                marginInfo.classList.add('hidden');
+            } else {
+                errorEl.classList.add('hidden');
+                marginInfo.classList.remove('hidden');
+                const margin = ((hargaJual - hargaBeli) / hargaBeli * 100).toFixed(1);
+                const marginRp = hargaJual - hargaBeli;
+                marginValue.textContent = margin + '%';
+                marginRupiah.textContent = 'Rp ' + marginRp.toLocaleString('id-ID');
+            }
+        } else {
+            errorEl.classList.add('hidden');
+            marginInfo.classList.add('hidden');
+        }
+    }
+
+    // Form submit validation
+    document.getElementById('form-obat').addEventListener('submit', function(e) {
+        const hargaBeli = parseFloat(document.getElementById('harga_beli').value) || 0;
+        const hargaJual = parseFloat(document.getElementById('harga_jual').value) || 0;
+        const stok = parseInt(document.getElementById('stok').value);
+
+        if (hargaJual < hargaBeli) {
+            e.preventDefault();
+            alert('Harga jual tidak boleh lebih kecil dari harga beli!');
+            return;
+        }
+
+        if (stok < 0) {
+            e.preventDefault();
+            alert('Stok tidak boleh negatif!');
+            return;
+        }
+    });
+
+    // Initial validation on page load (for edit mode)
+    validateHarga();
+</script>
+{% endblock %}

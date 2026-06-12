@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}Kasir{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    <h1 class="text-2xl font-bold text-slate-800">Kasir — Input Transaksi</h1>
+    <p class="text-slate-500 text-sm mt-1">Buat transaksi penjualan baru</p>
+</div>
+
+<!-- Alert Container (for JS alerts) -->
+<div id="alert-container" class="mb-4"></div>
+
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+    <!-- ============================================================= -->
+    <!-- KOLOM KIRI: Form Input Obat                                   -->
+    <!-- ============================================================= -->
+    <div class="xl:col-span-1">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 sticky top-4">
+            <!-- No Faktur -->
+            <div class="mb-5">
+                <label class="form-label">Nomor Faktur</label>
+                <input type="text" id="no-faktur" value="{{ no_faktur }}" readonly
+                       class="form-input font-mono font-bold text-sky-700 bg-sky-50/50">
+            </div>
+
+            <!-- Pilih Obat -->
+            <div class="mb-4">
+                <label for="select-obat" class="form-label">Pilih Obat</label>
+                <select id="select-obat" class="form-input" onchange="onObatChange()">
+                    <option value="">-- Pilih Obat --</option>
+                    {% for obat in obat_list %}
+                    <option value="{{ obat.id }}">{{ obat.nama_obat }} ({{ obat.jenis_obat }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Harga Jual (auto-fill) -->
+            <div class="mb-4">
+                <label class="form-label">Harga Jual</label>
+                <input type="text" id="harga-jual" readonly class="form-input" placeholder="Otomatis terisi">
+            </div>
+
+            <!-- Stok Tersedia (info) -->
+            <div class="mb-4">
+                <label class="form-label">Stok Tersedia</label>
+                <input type="text" id="stok-tersedia" readonly class="form-input" placeholder="—">
+            </div>
+
+            <!-- Jumlah Beli -->
+            <div class="mb-5">
+                <label for="jumlah-beli" class="form-label">Jumlah Beli</label>
+                <input type="number" id="jumlah-beli" min="1" class="form-input" placeholder="Masukkan jumlah">
+            </div>
+
+            <!-- Tombol Tambah ke Keranjang -->
+            <button onclick="addToCart()" class="btn btn-primary w-full" id="btn-tambah-keranjang">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                </svg>
+                Tambah ke Keranjang
+            </button>
+        </div>
+    </div>
+
+    <!-- ============================================================= -->
+    <!-- KOLOM KANAN: Keranjang Belanja + Pembayaran                   -->
+    <!-- ============================================================= -->
+    <div class="xl:col-span-2">
+        <!-- Tabel Keranjang -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden mb-6">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center gap-3">
+                <div class="w-8 h-8 rounded-lg bg-sky-50 flex items-center justify-center">
+                    <svg class="w-5 h-5 text-sky-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 100 4 2 2 0 000-4z"/>
+                    </svg>
+                </div>
+                <h2 class="font-semibold text-slate-800">Keranjang Belanja</h2>
+            </div>
+
+            <!-- Empty State -->
+            <div id="cart-empty" class="empty-state py-10">
+                <svg class="mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" width="56" height="56">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 100 4 2 2 0 000-4z"/>
+                </svg>
+                <p class="text-sm text-slate-400">Keranjang masih kosong</p>
+                <p class="text-xs text-slate-300 mt-1">Pilih obat dan tambahkan ke keranjang</p>
+            </div>
+
+            <!-- Cart Table (hidden initially) -->
+            <div id="cart-table-container" style="display: none;">
+                <div class="overflow-x-auto">
+                    <table class="data-table" id="cart-table">
+                        <thead>
+                            <tr>
+                                <th class="w-12">No</th>
+                                <th>Nama Obat</th>
+                                <th class="text-right">Harga</th>
+                                <th class="text-center">Qty</th>
+                                <th class="text-right">Subtotal</th>
+                                <th class="text-center w-16">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cart-body">
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Total Bayar -->
+                <div class="px-5 py-4 bg-slate-50 border-t border-slate-100">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-semibold text-slate-600 uppercase tracking-wide">Total Bayar</span>
+                        <span id="total-bayar" class="text-2xl font-bold text-slate-800">Rp 0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pembayaran -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5">
+            <h3 class="font-semibold text-slate-800 mb-4 flex items-center gap-2">
+                <svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
+                </svg>
+                Pembayaran
+            </h3>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <!-- Nominal Bayar -->
+                <div>
+                    <label for="nominal-bayar" class="form-label">Nominal Bayar (Rp)</label>
+                    <input type="text" id="nominal-bayar" class="form-input text-lg font-bold"
+                           placeholder="Masukkan nominal bayar"
+                           oninput="formatNominalInput(this)">
+                </div>
+
+                <!-- Kembalian -->
+                <div>
+                    <label class="form-label">Kembalian</label>
+                    <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 text-center">
+                        <span id="kembalian" class="text-2xl font-bold text-slate-400">Rp 0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tombol Simpan -->
+            <div class="mt-5 pt-5 border-t border-slate-100">
+                <button onclick="saveTransaction()" class="btn btn-success w-full py-3 text-base" id="btn-simpan">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    Simpan Transaksi
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/kasir.js') }}"></script>
+{% endblock %}

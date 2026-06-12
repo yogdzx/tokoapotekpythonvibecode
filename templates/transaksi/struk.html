@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Struk {{ penjualan.no_faktur }} | Apotek Mini</title>
+
+    <!-- Tailwind CSS v3 via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Custom CSS for print -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        body { font-family: 'Courier New', Courier, monospace; }
+
+        @media screen {
+            body {
+                background: #f1f5f9;
+                display: flex;
+                justify-content: center;
+                align-items: flex-start;
+                min-height: 100vh;
+                padding: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="struk-container" id="struk">
+        <!-- Header Struk -->
+        <div class="struk-header">
+            <h1 class="text-lg font-bold">APOTEK MINI</h1>
+            <p class="text-xs text-slate-500">Jl. Kesehatan No. 123</p>
+            <p class="text-xs text-slate-500">Telp: (021) 123-4567</p>
+        </div>
+
+        <hr class="struk-divider">
+
+        <!-- Info Transaksi -->
+        <div class="text-xs space-y-1 mb-2">
+            <div class="flex justify-between">
+                <span>No. Faktur</span>
+                <span class="font-bold">{{ penjualan.no_faktur }}</span>
+            </div>
+            <div class="flex justify-between">
+                <span>Tanggal</span>
+                <span>{{ penjualan.tanggal.strftime('%d/%m/%Y %H:%M') }}</span>
+            </div>
+            <div class="flex justify-between">
+                <span>Kasir</span>
+                <span>{{ penjualan.user.username }}</span>
+            </div>
+        </div>
+
+        <hr class="struk-divider">
+
+        <!-- Detail Item -->
+        <div class="text-xs space-y-2 mb-2">
+            {% for detail in details %}
+            <div>
+                <div class="font-bold">{{ detail.obat.nama_obat }}</div>
+                <div class="flex justify-between text-slate-600">
+                    <span>{{ detail.jumlah_beli }} x {{ detail.obat.harga_jual|rupiah }}</span>
+                    <span class="font-medium text-slate-800">{{ detail.subtotal|rupiah }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <hr class="struk-divider">
+
+        <!-- Total -->
+        <div class="text-xs space-y-1">
+            <div class="flex justify-between font-bold text-sm">
+                <span>TOTAL</span>
+                <span>{{ penjualan.total_bayar|rupiah }}</span>
+            </div>
+        </div>
+
+        <hr class="struk-divider">
+
+        <!-- Footer -->
+        <div class="text-center text-xs text-slate-500 mt-3">
+            <p>Terima kasih atas kunjungan Anda!</p>
+            <p>Semoga lekas sembuh 🙏</p>
+            <p class="mt-2 text-slate-400">--- {{ penjualan.tanggal.strftime('%d/%m/%Y') }} ---</p>
+        </div>
+    </div>
+
+    <!-- Tombol Aksi (hidden saat print) -->
+    <div class="no-print fixed bottom-6 right-6 flex gap-3">
+        <a href="{{ url_for('kasir') }}" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-5 py-3 rounded-xl font-semibold text-sm shadow transition-all flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+            </svg>
+            Kembali ke Kasir
+        </a>
+        <button onclick="window.print()" class="bg-sky-500 hover:bg-sky-600 text-white px-5 py-3 rounded-xl font-semibold text-sm shadow-lg shadow-sky-500/25 transition-all flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+            </svg>
+            Cetak Struk
+        </button>
+    </div>
+
+    <!-- Auto-trigger print dialog -->
+    <script>
+        // Otomatis buka dialog cetak saat halaman dimuat
+        window.onload = function() {
+            setTimeout(function() {
+                window.print();
+            }, 500);
+        };
+    </script>
+</body>
+</html>
